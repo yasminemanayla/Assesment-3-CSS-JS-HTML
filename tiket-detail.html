@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Detail Tiket</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    .badge-full { background-color:#0d6efd; }
+    .badge-parsial { background-color:#ffc107; color:#000; }
+    .badge-non { background-color:#6c757d; }
+  </style>
+</head>
+
+<body class="bg-light">
+
+<nav class="navbar navbar-expand-lg navbar-dark" style="background-color:#5a2bd6;">
+  <div class="container">
+    <a class="navbar-brand fw-bold" href="#">PRG4 Assessments 3 - 0320240084</a>
+
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav ms-auto">
+        <li class="nav-item"><a class="nav-link" href="tiket-read.html">Tiket</a></li>
+        <li class="nav-item"><a class="nav-link" href="PembelianTiket-read.html">Pembelian Tiket</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<div class="container mt-4 mb-5">
+
+  <h3 class="mb-3">Detail Tiket</h3>
+
+  <div id="info"></div>
+
+  <div class="card p-4 shadow" id="detailCard" style="display:none;">
+    <h4 class="mb-3" id="namaTitle"></h4>
+
+    <table class="table">
+      <tr>
+        <th width="180">ID Tiket</th>
+        <td id="d_id"></td>
+      </tr>
+
+      <tr>
+        <th>Nama Tiket</th>
+        <td id="d_nama"></td>
+      </tr>
+
+      <tr>
+        <th>Harga</th>
+        <td id="d_harga"></td>
+      </tr>
+
+      <tr>
+        <th>Kouta</th>
+        <td id="d_kouta"></td>
+      </tr>
+
+      <tr>
+        <th>Status</th>
+        <td id="d_status"></td>
+      </tr>
+    </table>
+
+    <a href="tiket-read.html" class="btn btn-secondary mt-3">Kembali</a>
+  </div>
+
+</div>
+
+
+<script>
+const urlParams = new URLSearchParams(window.location.search);
+const idParam = urlParams.get("id");
+
+function textStatus(code){
+  return code == 1
+    ? `<span class="badge bg-success">Aktif</span>`
+    : `<span class="badge bg-danger">Tidak Aktif</span>`;
+}
+
+async function loadDetail(){
+  try {
+    const res = await fetch(`https://asm.roniprsty.com/tiket/detail.php?id=${idParam}`);
+    const json = await res.json();
+
+    if(json.status !== "success"){
+      document.getElementById("info").innerHTML =
+        `<div class="alert alert-danger">${json.message}</div>`;
+      return;
+    }
+
+    const m = json.data;
+
+    document.getElementById("namaTitle").innerText = m.tik_nama;
+    document.getElementById("d_id").innerText = m.tik_id;
+    document.getElementById("d_nama").innerText = m.tik_nama;
+    document.getElementById("d_harga").innerText = m.tik_harga;
+    document.getElementById("d_kouta").innerText = m.tik_kuota;
+    document.getElementById("d_status").innerHTML = textStatus(m.tik_status);
+
+    document.getElementById("detailCard").style.display = "block";
+
+  } catch(err){
+    document.getElementById("info").innerHTML =
+      `<div class="alert alert-danger">Gagal mengambil data dari server</div>`;
+  }
+}
+
+if(idParam){
+  loadDetail();
+} else {
+  document.getElementById("info").innerHTML =
+    `<div class="alert alert-danger">ID tidak ditemukan di URL.</div>`;
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Create SPP</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+<div class="container mt-4 mb-5">
+  <h3 class="mb-3">Create Transaksi SPP</h3>
+  <a href="PembelianTiket-read.html" class="btn btn-secondary btn-sm mb-3">Lihat Data Reservasi</a>
+
+  <form id="formSPP" class="card p-3">
+
+    <div class="mb-2">
+      <label class="form-label">Tiket</label>
+      <select id="selectTiket" class="form-select" required>
+        <option value="">-- Pilih Tiket --</option>
+      </select>
+    </div>
+
+    <div class="mb-2">
+      <label class="form-label">Reservasi Nama</label>
+      <input type="text" id="rsv_nama" class="form-control" required>
+    </div>
+
+    <div class="mb-2">
+      <label class="form-label">Quantity</label>
+      <input type="number" id="rsv_qty" class="form-control" min="1" required>
+    </div>
+
+    <div class="mb-2">
+      <label class="form-label">Total</label>
+      <input type="text" id="rsv_total_view" class="form-control text-end" readonly>
+      <input type="hidden" id="rsv_total">
+    </div>
+
+    <div class="mb-2">
+      <label class="form-label">Tanggal</label>
+      <input type="text" id="rsv_tanggal_view" class="form-control" readonly>
+      <input type="hidden" id="rsv_tanggal">
+    </div>
+
+    <button type="submit" class="btn btn-success mt-2">Simpan</button>
+  </form>
+
+  <div id="info" class="mt-3"></div>
+</div>
+
+<script>
+// Format Rupiah
+function formatRupiah(num) {
+  return Number(num).toLocaleString("id-ID");
+}
+
+let tiketList = [];
+
+// Set tanggal otomatis hari ini
+function setTanggalHariIni() {
+  const now = new Date();
+  const iso = now.toISOString().slice(0,10); // yyyy-mm-dd
+  document.getElementById("rsv_tanggal_view").value = iso;
+  document.getElementById("rsv_tanggal").value = iso;
+}
+
+setTanggalHariIni();
+
+// Load Tiket dari API
+async function loadTiket() {
+  const select = document.getElementById("selectTiket");
+
+  try {
+    const res = await fetch("https://asm.roniprsty.com/tiket/read.php");
+    const json = await res.json();
+
+    if (json.status !== "success") {
+      alert("Gagal mengambil data tiket");
+      return;
+    }
+
+    tiketList = json.data;
+
+    tiketList.forEach(t => {
+      select.innerHTML += `
+        <option value="${t.tik_id}" 
+                data-harga="${t.tik_harga}">
+          ${t.tik_nama}
+        </option>
+      `;
+    });
+
+  } catch (e) {
+    alert("Gagal load tiket");
+  }
+}
+
+loadTiket();
+
+
+// Hitung total ketika pilih tiket atau ubah qty
+function hitungTotal() {
+  const select = document.getElementById("selectTiket");
+  const qty = Number(document.getElementById("rsv_qty").value);
+
+  const harga = Number(select.options[select.selectedIndex].getAttribute("data-harga"));
+
+  if (!harga || !qty) {
+    document.getElementById("rsv_total_view").value = "";
+    document.getElementById("rsv_total").value = "";
+    return;
+  }
+
+  let bayarQty = qty;
+  if (qty > 4) bayarQty = qty - 1;
+
+  const total = harga * bayarQty;
+
+  document.getElementById("rsv_total").value = total;
+  document.getElementById("rsv_total_view").value = "Rp " + formatRupiah(total);
+}
+
+
+document.getElementById("selectTiket").addEventListener("change", hitungTotal);
+document.getElementById("rsv_qty").addEventListener("input", hitungTotal);
+
+
+// Submit form
+document.getElementById("formSPP").addEventListener("submit", async function(e){
+  e.preventDefault();
+
+  const tik_id = document.getElementById("selectTiket").value;
+  const rsv_nama = document.getElementById("rsv_nama").value;
+  const qty = document.getElementById("rsv_qty").value;
+  const total = document.getElementById("rsv_total").value;
+  const tanggal = document.getElementById("rsv_tanggal").value;
+
+  if (!tik_id || !total) {
+    alert("Lengkapi pilihan tiket & jumlah");
+    return;
+  }
+
+  const payload = {
+    tik_id: tik_id,
+    rsv_nama: rsv_nama,
+    rsv_qty: Number(qty),
+    rsv_total: Number(total),
+    rsv_tanggal: tanggal
+  };
+
+  try {
+    const res = await fetch("https://asm.roniprsty.com/reservasi/create.php", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+
+    const json = await res.json();
+
+    document.getElementById("info").innerHTML =
+      `<div class="alert alert-${json.status === "success" ? "success" : "danger"}">${json.message}</div>`;
+
+    if (json.status === "success") {
+      this.reset();
+      setTanggalHariIni(); // reset tanggal setelah submit
+      document.getElementById("rsv_total_view").value = "";
+    }
+
+  } catch (e) {
+    document.getElementById("info").innerHTML =
+      `<div class="alert alert-danger">Gagal menghubungi server</div>`;
+  }
+});
+</script>
+
+</body>
+</html>
+
+
+
